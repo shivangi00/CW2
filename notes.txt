@@ -1,0 +1,25 @@
+Symbols used:
+#   -   wall
+.   -   path
+E   -   exit door
+C   -   candle
+G   -   gold
+P   -   player
+
+LOOK -> displays 5x5 matrix with respect to P at the centre (2, 2)
+#####
+#####
+#.P..
+#.C..
+#...E
+
+CANDLE -> displays 9x9 matrix again with P in the centre at (4, 4) cell
+#########
+#########
+##.......
+##.......
+##..PE...
+##.......
+##C...G..
+#########
+#########

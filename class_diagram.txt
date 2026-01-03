@@ -1,0 +1,138 @@
+Not quite. A few arrow types are mixed up. Here is how it should be in a **class diagram**:
+
+## 1. Main → Game
+
+- Relationship: **dependency / “uses”**, not realization.
+- Draw as: **dashed line** with an open arrowhead from `Main` to `Game` (or just omit and rely on the fact that `Main` creates `Game`).[1][2]
+- Reason: `Main` does not implement `Game`; it just calls `new Game(...)` and `run()`.
+
+## 2. Game → Player, GameMap, CommandRegistry
+
+- Relationship: **association / has‑a**.
+- Draw as: **solid line** between `Game` and each of `Player`, `GameMap`, `CommandRegistry`. Optionally show multiplicities (1) and role names (map, player, commands).[3][4]
+- Do **not** use arrowheads here unless you want navigability; most class diagrams just use plain solid lines.
+- Reason: `Game` has fields of these types; this is a has‑a (composition/association), not inheritance or realization.
+
+## 3. Game → CommandType
+
+- Relationship: **dependency**, not realization.
+- Draw as: **dashed line** with arrow from `Game` to `CommandType` (optional).
+- Reason: `Game` uses `CommandType` in method signatures (`parseCommand` returns it), but does not own it as a field or implement it.
+
+## 4. CommandRegistry → Command and CommandType
+
+- To `Command`:
+  - Relationship: **association** (has many commands).
+  - Draw as: **solid line** between `CommandRegistry` and `Command`, optionally with multiplicities `1` to `*`.
+- To `CommandType`:
+  - Relationship: **association or dependency** (uses as map key and parameter).
+  - Draw as: **solid line** (association) or dashed line (dependency); either is acceptable in a simple diagram.
+
+## 5. Six concrete commands → Command
+
+- Relationship: **realization** (implements interface).
+- Draw as: **dashed line with hollow triangle** pointing from each concrete command up to `Command`.[5][6]
+- These six:
+  - `LookCommand`
+  - `MoveCommand`
+  - `PickupCommand`
+  - `InventoryCommand`
+  - `ExitCommand`
+  - `QuitCommand`
+
+## Quick checklist against your sentence
+
+- “main is connected to game class by realisation arrow” → **No**, use dependency (dashed line), not realization.
+- “game is connected to Player, GameMap and Command registry by solid line-solid head arrow” → **Use solid line** (association), **no triangle head**.
+- “game is connected to command type by realisation arrow” → **No**, use dependency (dashed line), not realization.
+- “command registry associated to command and command type” → **Yes**, association is fine.
+- “all six classes with realisation to command?” → **Yes**, realization arrows from each concrete command to `Command`.
+
+[1](https://stackoverflow.com/questions/1874049/explanation-of-the-uml-arrows)
+[2](https://www.gleek.io/blog/uml-relationships)
+[3](https://www.visual-paradigm.com/guide/uml-unified-modeling-language/uml-class-diagram-tutorial/)
+[4](https://sparxsystems.com/resources/tutorials/uml2/class-diagram.html)
+[5](https://www.uml-diagrams.org/realization.html)
+[6](https://www.geeksforgeeks.org/system-design/realization-relationship-implementation/)
+
+
+
+=======================
+
+The class diagram is structured to keep game state, input handling, and command logic clearly separated, while still being simple enough for this assignment.[1][2]
+
+## Why this structure?
+
+- **GameMap + Player as core model**
+  - `GameMap` owns only the grid and view logic; it knows nothing about input or commands.[3]
+  - `Player` holds position and a very simple `List<String>` inventory, matching a minimal text‑based game requirement.[4]
+  - This separation means you can change map loading (from file, different layout) or inventory representation without touching command parsing or the main loop.
+
+- **Game as controller**
+  - `Game` coordinates one play session: it owns `GameMap`, `Player`, and `CommandRegistry`, runs the loop, and decides when the game ends.
+  - This follows basic controller/logic separation: the game loop is not spread across many classes, which keeps reasoning and testing simple.[5]
+
+- **CommandRegistry + Command pattern**
+  - `Command` encapsulates “what to do on this turn” into an object with a single `execute(player, map, game)` method.[6][2]
+  - `CommandRegistry` maps `CommandType` to concrete command instances and dispatches them, so `Game` only needs to know the type, not the implementation details.
+  - This avoids a huge `switch` inside `Game` and makes adding/removing a command low‐impact (add a class, register it in the registry).
+
+Overall, the diagram shows a small domain model (map + player), a controller (`Game`), and a command subsystem; those three concerns are not mixed together.
+
+## OOP concepts used
+
+- **Encapsulation**
+  - Each class hides its internal data behind methods:
+    - `GameMap` hides the `char[][]` grid and exposes `getSymbol`, `isWalkable`, and view methods.[7][8]
+    - `Player` hides coordinates and inventory list behind getters and small operations (`setPosition`, `addToInventory`, `isOnExit`).
+    - Commands interact with the game only through the public methods and fields of `Player`, `GameMap`, and `Game`, not by reaching inside data structures directly.
+  - This reduces coupling: if, for example, you change how the grid is stored, callers still use the same methods.
+
+- **Abstraction**
+  - `Command` is an abstraction of “some in‑game action” with a single `execute` operation.[9][10]
+  - `Game` does not know *how* “look”, “move”, or “pickup” are implemented; it just works in terms of `CommandType` and `CommandRegistry`.
+  - `GameMap` abstracts away the idea of a “view” around the player as `getLookView` and `getCandleView` instead of making `Game` manually slice arrays.
+
+- **Polymorphism**
+  - All concrete commands (`LookCommand`, `MoveCommand`, `PickupCommand`, etc.) implement the same `Command` interface and are used polymorphically:
+    - `CommandRegistry` stores them as `Command`.
+    - At runtime, `execute(...)` dispatches to the right implementation based on the actual class, not based on `if/else` or `switch` statements.[11][2]
+  - This is classic subtype polymorphism: many classes, one interface, one call site.
+
+- **(Interface-based) inheritance**
+  - The relationship `LookCommand implements Command`, `MoveCommand implements Command`, etc., is interface‑based inheritance.
+  - You are not building deep class trees, but you still reuse a common “contract” for all commands through the `Command` interface.[12]
+
+- **Single Responsibility**
+  - Each class has one main reason to change:
+    - `GameMap`: map layout and visibility rules.
+    - `Player`: position and inventory.
+    - `Game`: main loop and session control.
+    - `CommandRegistry`: wiring between command types and implementations.
+    - Each concrete command: the logic for just that one command.
+  - This aligns with good OO design practices and keeps your UML easier to justify.[5]
+
+In short, this class diagram was chosen to keep the model (map/player) simple, cleanly separate command handling using the Command pattern, and demonstrate core OO ideas—encapsulation, abstraction, polymorphism, and interface‑based inheritance—without over‑engineering the game.
+
+[1](https://boardmix.com/articles/class-diagram/)
+[2](https://gameprogrammingpatterns.com/command.html)
+[3](https://coderanch.com/t/493952/java/Map-text-file-dimensional-array)
+[4](https://stackoverflow.com/questions/22364768/inventory-system-for-a-text-based-adventure-game-in-java/39480456)
+[5](https://www.geeksforgeeks.org/system-design/oops-object-oriented-design/)
+[6](https://refactoring.guru/design-patterns/command)
+[7](http://homepage.divms.uiowa.edu/~sgoddard/Courses/CS2820/Lectures/7-OOP-UML.pdf)
+[8](https://www.baeldung.com/java-file-two-dimensional-array)
+[9](https://www.greatfrontend.com/questions/quiz/what-is-the-command-pattern-and-how-is-it-used)
+[10](https://en.wikipedia.org/wiki/Command_pattern)
+[11](https://www.reddit.com/r/csharp/comments/vgrzv1/help_me_understand_command_pattern/)
+[12](https://www.nerd.vision/post/polymorphism-encapsulation-data-abstraction-and-inheritance-in-object-oriented-programming)
+[13](https://docs.textadventures.co.uk/quest/types/command_pattern.html)
+[14](https://docs.textadventures.co.uk/quest/complex_commands.html)
+[15](https://www.youtube.com/watch?v=GQzfF5EMD7o)
+[16](https://docs.textadventures.co.uk/quest/commands.html)
+[17](https://www.codersarts.com/post/java-sample-project-1-text-adventure-game)
+[18](https://stackoverflow.com/questions/22364768/inventory-system-for-a-text-based-adventure-game-in-java)
+[19](https://www.reddit.com/r/gamedev/comments/8u6dis/designing_an_inventory_system_for_a_text_rpg_in/)
+[20](https://pmt.physicsandmathstutor.com/download/Computer-Science/A-level/Notes/AQA/01-Fundamentals-of-Programming/Intermediate/1.2.%20Programming%20Paradigms%20-%20Intermediate.pdf)
+[21](https://www.gamedev.net/forums/topic/674979-text-based-game-help-with-inventory/)
+[22](https://www.youtube.com/watch?v=ILgiCy6IXLw)
