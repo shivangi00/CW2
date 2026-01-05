@@ -1,6 +1,9 @@
 import java.util.HashMap;
 
 public class CommandRegistry {
+    /* This class has a list of valid commands registered for the game.
+        Any new commands have to be registered in the map with command type and the command class object.
+     */
     private final HashMap<CommandType, Command> commands = new HashMap<>();
 
     public CommandRegistry() {
@@ -15,7 +18,7 @@ public class CommandRegistry {
         commands.put(CommandType.QUIT, new QuitCommand());
         commands.put(CommandType.CANDLE, new CandleCommand());
     }
-
+    // invokes the execute() method of the specified command class object from the above map
     public void execute(CommandType type, Player actor, GameMap map, Game game) {
         Command c = commands.get(type);
         if (c != null) {

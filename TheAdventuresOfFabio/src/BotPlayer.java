@@ -2,8 +2,8 @@ public class BotPlayer extends Player{
     private final BotStrategy strategy;
     private char[][] lastLookView;
 
-    public BotPlayer(int x, int y, BotStrategy strategy) {
-        super(x, y);
+    public BotPlayer(int x, int y, BotStrategy strategy, char symbol) {
+        super(x, y, symbol);
         this.strategy = strategy;
     }
 

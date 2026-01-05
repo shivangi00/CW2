@@ -5,21 +5,26 @@ import java.nio.file.Paths;
 import java.util.List;
 
 public class MapLoader {
+    /*The MapLoader class, reads the input map.txt file and converts the input 
+    to a char[][] grid and also checks the validity of the grid. */
     public static GameMap load (String path) {
         // load the game map from file map.txt
         File myObj = new File(path);
-        // read all lines from the file
         List<String> lines;
         char[][] grid = null;
         try {
-            lines = Files.readAllLines(Paths.get(myObj.getPath()));
+            // read all lines from the file
+            lines = Files.readAllLines(Paths.get(path));
+            // validity check 1: check if the lines are empty
             if (lines.isEmpty()) {
                 throw new IllegalArgumentException("Unable to load map. File is empty.");
             }
-            // convert lines to a 2D char array, converts "abc" to {'a', 'b', 'c'}, collects to char[][]
+            // convert lines to a 2D char array, 
+            // by taking the stream of line, converting "abc" to {'a', 'b', 'c'}
+            // and then collecting the char array to char[][]
             grid = lines.stream().map(String::toCharArray).toArray(char[][]::new);
 
-            // validate grid
+            // validity check 2: validate grid
             validateGrid(grid);
 
             // remove this print statement later
@@ -41,6 +46,9 @@ public class MapLoader {
     }
 
     private static void validateBars(char[][] grid) {
+        /* validity check 2.1: 
+         a. checks if the grid has a consisten length and width
+         b. checks if the first and last rows and cols have all '#' */
         int rows = grid.length;
         int cols = grid[0].length;
 
@@ -68,17 +76,24 @@ public class MapLoader {
     }
 
     private static void validateChars(char[][] grid) {
+        /* validity check 2.2:
+         a. check if the grid has at least one gold, G and at least on exit, E and
+            at least 4 spaces.
+         b. check for the presence of any invalid characters in the walkable region.
+         */
         int rows = grid.length;
         int cols = grid[0].length;
         boolean hasExit = false;
         boolean hasGold = false;
+        int walkableCount = 0;
 
         for (int r = 0; r < rows; r++) {
             for (int c = 0; c < cols; c++) {
                 char ch = grid[r][c];
                 if (ch == 'E') hasExit = true;
                 if (ch == 'G') hasGold = true;
-                // check chars in walkable region
+                if (ch == '.') walkableCount++;
+                // chars in walkable region should belong to the symbols [E, C, G, .]
                 if (ch != '#') {
                     if (ch != 'E' && ch != 'G' && ch != 'C' && ch != '.') {
                         throw new IllegalArgumentException("Unable to load map. Invalid walkable char " + ch);
@@ -92,7 +107,11 @@ public class MapLoader {
         }
 
         if (!hasGold) {
-            throw new IllegalArgumentException("Unable to load map. The map must have at least one gold");
+            throw new IllegalArgumentException("Unable to load map. The map must have at least one gold.");
+        }
+
+        if (walkableCount < 4) {
+            throw new IllegalArgumentException("Unable to load map. The map must have at least 4 spaces.");
         }
     }
 }
