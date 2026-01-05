@@ -20,7 +20,7 @@ public class Main {
                 GameMap map;
                 try {
                     // load the game grid from the map.txt file and check if the grid is valid
-                    map = MapLoader.load("src/" + mapFileName);
+                    map = MapLoader.load("map/" + mapFileName);
                 } catch (Exception e) {
                     System.out.println("Failed to load map: " + e.getMessage());
                     System.out.println("Try again.\n");
